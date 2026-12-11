@@ -12,6 +12,7 @@
     .tgl { font-size: 20px; font-weight: 600; margin: 6px 0 0; }
     .angka { font-size: 112px; font-weight: 800; line-height: 1; margin: 18px 0 4px; color: #1f6feb; }
     .satuan { font-size: 20px; color: #475467; margin: 0 0 14px; }
+    .cat { font-size: 13px; color: #667085; margin: 4px 0 0; }
     .upd { font-size: 13px; color: #98a2b3; margin: 10px 0 0; }
     .err { color: #b42318; font-size: 14px; }
     .tabs { display: flex; gap: 6px; justify-content: center; margin: 0 0 18px; }
@@ -32,12 +33,14 @@
     <section id="panelHari">
       <h1>Jumlah porsi lembur hari ini</h1>
       <p class="tgl" id="tgl">Memuat...</p>
+      <p class="cat">Hanya yang dapat konsumsi (lembur sampai batas jam konsumsi atau lebih).</p>
       <div class="angka" id="angka">–</div>
       <p class="satuan">porsi</p>
     </section>
 
     <section id="panelWeekend" hidden>
       <h1>Porsi lembur weekend</h1>
+      <p class="cat">Hanya yang dapat konsumsi.</p>
       <div class="we">
         <div><p class="tgl" id="tglSabtu"></p><div class="angka" id="angkaSabtu">–</div><p class="satuan">porsi</p></div>
         <div><p class="tgl" id="tglMinggu"></p><div class="angka" id="angkaMinggu">–</div><p class="satuan">porsi</p></div>

@@ -71,7 +71,7 @@
       <p class="satuan">orang lembur</p>
       <div class="chips" id="chips"></div>
       <div class="scroll"><table>
-        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th>Jenis</th></tr></thead>
+        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th>Jenis</th><th>Konsumsi</th><th>Jam lembur</th></tr></thead>
         <tbody id="tbHari"></tbody>
       </table></div>
       <div class="nav">
@@ -92,13 +92,14 @@
       </div>
       <p class="info" id="infoTarif"></p>
       <div class="kartu">
-        <div><span>Total lembur (porsi)</span><b id="kTotal">–</b></div>
+        <div><span>Total lembur</span><b id="kTotal">–</b></div>
         <div><span>Weekday / Weekend</span><b id="kWdWe">–</b></div>
+        <div><span>Porsi konsumsi</span><b id="kPorsi">–</b></div>
         <div><span>Total jam</span><b id="kJam">–</b></div>
         <div><span>Total dana lembur</span><b id="kDana">–</b></div>
       </div>
       <div class="scroll"><table>
-        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend</th><th class="r">Total lembur</th><th class="r">Jam</th><th class="r">Dana (Rp)</th></tr></thead>
+        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend</th><th class="r">Total lembur</th><th class="r">Konsumsi</th><th class="r">Jam</th><th class="r">Dana (Rp)</th></tr></thead>
         <tbody id="tbRekap"></tbody>
         <tfoot id="tfRekap"></tfoot>
       </table></div>
@@ -121,8 +122,8 @@
       <fieldset>
         <legend>Isi laporan</legend>
         <div class="opsi">
-          <label><input type="radio" name="expIsi" value="hadir" checked> <span>Kehadiran saja<small>Nama, tanggal, jumlah porsi. Tanpa uang.</small></span></label>
-          <label><input type="radio" name="expIsi" value="uang"> <span>Kehadiran + hitungan lembur<small>Ditambah tarif, jam, dan dana lembur.</small></span></label>
+          <label><input type="radio" name="expIsi" value="hadir" checked> <span>Kehadiran saja<small>Nama, tanggal, jenis, konsumsi. Tanpa uang.</small></span></label>
+          <label><input type="radio" name="expIsi" value="uang"> <span>Kehadiran + hitungan lembur<small>Ditambah jam mulai-selesai, jam, dan dana lembur.</small></span></label>
         </div>
       </fieldset>
       <div class="unduh">
@@ -167,12 +168,14 @@
     var perDept = {};
     hari.daftar.forEach(function (r) { perDept[r.departemen] = (perDept[r.departemen] || 0) + 1; });
     var chips = $('chips'); chips.innerHTML = '';
+    chips.appendChild(el('span', 'Dapat konsumsi: ' + hari.porsi + ' · Tanpa konsumsi: ' + (hari.jumlah - hari.porsi), 'chip'));
     Object.keys(perDept).forEach(function (d) { chips.appendChild(el('span', d + ': ' + perDept[d], 'chip')); });
     var tb = $('tbHari'); tb.innerHTML = '';
-    if (!hari.daftar.length) { var tr = document.createElement('tr'); var td = el('td', 'Belum ada yang terdaftar.', 'kosong'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); }
+    if (!hari.daftar.length) { var tr = document.createElement('tr'); var td = el('td', 'Belum ada yang terdaftar.', 'kosong'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); }
     hari.daftar.forEach(function (r, i) {
       var tr = document.createElement('tr');
-      [[i + 1, 'no'], [r.nama], [r.departemen], [r.jenis]].forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
+      var jam = r.mulai + '–' + r.selesai + ' (' + jamTeks(r.jam) + ' jam)' + (r.perluDicek ? ' ⚠ jam selesai kosong' : '');
+      [[i + 1, 'no'], [r.nama], [r.departemen], [r.jenis], [r.konsumsi ? 'Ya' : 'Tidak'], [jam]].forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
       tb.appendChild(tr);
     });
     $('upd').textContent = 'Diperbarui ' + hari.diperbarui + ' WIB · otomatis tiap 60 detik';
@@ -181,26 +184,27 @@
   function renderRekap() {
     if (!rekap) return;
     $('awal').value = rekap.awal; $('akhir').value = rekap.akhir;
-    var s = rekap.set, sat = s.mode === 'PER_JAM' ? '/jam' : '/lembur';
+    var s = rekap.set;
     var t = rekap.total;
-    $('infoTarif').textContent = 'Periode ' + rekap.awal + ' s/d ' + rekap.akhir + ' · Mode ' + s.mode +
-      ' · Tarif weekday ' + rp(s.tarifWeekday) + sat + ' · weekend ' + rp(s.tarifWeekend) + sat +
+    $('infoTarif').textContent = 'Periode ' + rekap.awal + ' s/d ' + rekap.akhir + ' · Tarif ' + rp(s.tarif30) + ' per 30 menit' +
+      ' · dihitung mulai weekday ' + menitTeks(s.mulaiWd) + ', weekend ' + menitTeks(s.mulaiWe) +
       (t.lemburManajemen ? ' · ' + t.lemburManajemen + ' lembur oleh manajemen (dapat makan, tanpa uang lembur)' : '');
     $('kTotal').textContent = t.weekday + t.weekend;
     $('kWdWe').textContent = t.weekday + ' / ' + t.weekend;
-    $('kJam').textContent = t.jam;
+    $('kPorsi').textContent = t.porsi;
+    $('kJam').textContent = jamTeks(t.jam);
     $('kDana').textContent = rp(t.dana);
     var tb = $('tbRekap'); tb.innerHTML = '';
-    if (!rekap.rows.length) { var tr = document.createElement('tr'); var td = el('td', 'Tidak ada lembur pada periode ini.', 'kosong'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); }
+    if (!rekap.rows.length) { var tr = document.createElement('tr'); var td = el('td', 'Tidak ada lembur pada periode ini.', 'kosong'); td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); }
     rekap.rows.forEach(function (r, i) {
       var tr = document.createElement('tr');
-      [[i + 1, 'no'], [r.manajemen ? r.nama + ' (Manajemen)' : r.nama], [r.departemen], [r.weekday, 'r'], [r.weekend, 'r'], [r.weekday + r.weekend, 'r'], [r.jam, 'r'], [r.manajemen ? 'Rp 0 (manajemen)' : rp(r.total), 'r']]
+      [[i + 1, 'no'], [r.manajemen ? r.nama + ' (Manajemen)' : r.nama], [r.departemen], [r.weekday, 'r'], [r.weekend, 'r'], [r.weekday + r.weekend, 'r'], [r.porsi, 'r'], [jamTeks(r.jam), 'r'], [r.manajemen ? 'Rp 0 (manajemen)' : rp(r.total), 'r']]
         .forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
       tb.appendChild(tr);
     });
     var tf = $('tfRekap'); tf.innerHTML = '';
     var trf = document.createElement('tr');
-    [['', ''], ['TOTAL'], [''], [t.weekday, 'r'], [t.weekend, 'r'], [t.weekday + t.weekend, 'r'], [t.jam, 'r'], [rp(t.dana), 'r']]
+    [['', ''], ['TOTAL'], [''], [t.weekday, 'r'], [t.weekend, 'r'], [t.weekday + t.weekend, 'r'], [t.porsi, 'r'], [jamTeks(t.jam), 'r'], [rp(t.dana), 'r']]
       .forEach(function (c) { trf.appendChild(el('td', c[0], c[1])); });
     tf.appendChild(trf);
     $('upd').textContent = 'Diperbarui ' + rekap.diperbarui + ' WIB';
