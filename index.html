@@ -13,9 +13,11 @@
     .top { background: linear-gradient(135deg, #1f6feb 0%, #4f46e5 100%); color: #fff; padding: 22px 22px 20px; }
     .top h1 { font-size: 23px; margin: 0 0 8px; font-weight: 800; letter-spacing: -.2px; }
     .top .muted { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: 13px; font-weight: 600; }
-    form { padding: 6px 22px 24px; }
+    form { padding: 6px 22px 24px; counter-reset: langkah; }
+    .grid { display: block; }
     .note { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff7e0; border: 1px solid #f6dd9a; color: #6b4300; font-size: 14px; line-height: 1.55; white-space: pre-line; }
     label.f, .judul { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 20px 0 8px; font-size: 15px; color: #1d2433; }
+    .no::before { counter-increment: langkah; content: counter(langkah); }
     .no { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e7efff; color: #1f4fb0; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
     input[type=text], select { width: 100%; padding: 12px 14px; font-size: 16px; border: 1.5px solid #d5dbe6; border-radius: 12px; background: #fff; color: #1d2433; }
     input[type=text]:focus, select:focus { outline: none; border-color: #1f6feb; box-shadow: 0 0 0 4px rgba(31,111,235,.15); }
@@ -42,11 +44,22 @@
     .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
     .chips button { margin: 0; width: auto; padding: 12px 0; font-size: 16px; font-weight: 700; border-radius: 10px; background: #fff; color: #8a4b00; border: 1.5px solid #e8c68a; cursor: pointer; }
     .chips button.on { background: #d97706; border-color: #d97706; color: #fff; box-shadow: 0 4px 10px rgba(217,119,6,.3); }
+    textarea { width: 100%; min-height: 92px; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.45; border: 1.5px solid #d5dbe6; border-radius: 12px; background: #fff; color: #1d2433; resize: vertical; }
+    textarea:focus { outline: none; border-color: #1f6feb; box-shadow: 0 0 0 4px rgba(31,111,235,.15); }
+    .wajib { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #fde8e6; color: #b42318; font-size: 11px; font-weight: 700; }
+    .hitung { margin: 4px 2px 0; text-align: right; font-size: 12px; color: #667085; }
     #btn { width: 100%; margin-top: 24px; padding: 15px; font-size: 17px; font-weight: 700; border: 0; border-radius: 12px; background: linear-gradient(135deg, #1f6feb, #4f46e5); color: #fff; cursor: pointer; box-shadow: 0 6px 16px rgba(31,111,235,.35); }
     #btn:disabled { background: #a9bde6; box-shadow: none; cursor: wait; }
     #msg { margin: 14px 0 0; padding: 0; font-size: 15px; }
     #msg.ok { color: #0a7a33; background: #e7f6ec; padding: 12px 14px; border-radius: 12px; border: 1px solid #bfe5cc; }
     #msg.err { color: #b42318; background: #fdecea; padding: 12px 14px; border-radius: 12px; border: 1px solid #f5c2bd; }
+    @media (min-width: 820px) {
+      .card { max-width: 860px; margin: 32px auto; }
+      .top { padding: 26px 32px 22px; }
+      form { padding: 8px 32px 30px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; align-items: start; }
+      #btn { max-width: 380px; display: block; margin-left: auto; margin-right: auto; }
+    }
     @media (max-width: 520px) { .card { margin: 0 auto; border-radius: 0 0 18px 18px; } }
   </style>
 </head>
@@ -60,15 +73,17 @@
     <form id="f" autocomplete="off" novalidate>
       <p class="note" id="jamInfo" hidden></p>
 
-      <label class="f" for="nama"><span class="no">1</span>Nama</label>
+      <div class="grid">
+      <div class="kiri">
+      <label class="f" for="nama"><span class="no"></span>Nama</label>
       <input type="text" id="nama" list="daftarNama" placeholder="Ketik lalu pilih nama">
       <datalist id="daftarNama"></datalist>
 
-      <label class="f" for="dept"><span class="no">2</span>Departemen</label>
+      <label class="f" for="dept"><span class="no"></span>Departemen</label>
       <select id="dept"><option value="">— Pilih departemen —</option></select>
 
       <fieldset>
-        <legend class="judul"><span class="no">3</span>Jenis lembur</legend>
+        <legend class="judul"><span class="no"></span>Jenis lembur</legend>
         <div class="pilihan">
           <label class="opt" id="optWeekday">
             <input type="radio" name="jenis" value="WEEKDAY">
@@ -84,9 +99,11 @@
           <label class="opt"><input type="checkbox" id="minggu"> <span>Minggu <b id="tglMinggu"></b></span></label>
         </div>
       </fieldset>
+      </div>
 
+      <div class="kanan">
       <fieldset id="fsKonsumsi" hidden>
-        <legend class="judul"><span class="no">4</span>Lembur sampai jam berapa?</legend>
+        <legend class="judul"><span class="no"></span>Lembur sampai jam berapa?</legend>
         <div class="pilihan">
           <label class="opt ya">
             <input type="radio" name="konsumsi" value="YA">
@@ -103,6 +120,12 @@
           <select id="selesai" hidden><option value="">— Pilih jam selesai —</option></select>
         </div>
       </fieldset>
+
+      <label class="f" for="alasan"><span class="no"></span>Alasan lembur <span class="wajib">Wajib diisi</span></label>
+      <textarea id="alasan" maxlength="200" rows="3" placeholder="Contoh: mengejar target produksi bulan ini"></textarea>
+      <div class="hitung"><span id="hitungAlasan">0</span>/200</div>
+      </div>
+      </div>
 
       <button id="btn" type="submit" disabled>Kirim</button>
       <p id="msg" role="status"></p>
@@ -129,6 +152,7 @@
       l.classList.toggle('on', !!(i && i.checked));
     });
   }
+  function hitungAlasan() { $('hitungAlasan').textContent = $('alasan').value.length; }
   function syncChips() {
     var v = $('selesai').value;
     document.querySelectorAll('#chipSelesai button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
@@ -218,6 +242,7 @@
   });
   document.querySelectorAll('input[name=jenis]').forEach(function (r) { r.addEventListener('change', render); });
   document.querySelectorAll('input[name=konsumsi]').forEach(function (r) { r.addEventListener('change', renderKonsumsi); });
+  $('alasan').addEventListener('input', hitungAlasan);
   document.querySelectorAll('#pilihWeekend input').forEach(function (c) { c.addEventListener('change', syncOpts); });
 
   $('f').addEventListener('submit', function (ev) {
@@ -242,11 +267,13 @@
       selesai = $('selesai').value;
       if (!selesai) return pesan('Pilih jam selesai lembur.', 'err');
     }
+    var alasan = $('alasan').value.replace(/\s+/g, ' ').trim();
+    if (alasan.length < 5) return pesan('Isi alasan lembur (minimal 5 karakter).', 'err');
     $('btn').disabled = true; $('btn').textContent = 'Mengirim...'; pesan('');
-    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, konsumsi: konsumsi, selesai: selesai } })
+    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, konsumsi: konsumsi, selesai: selesai, alasan: alasan } })
       .then(function (res) {
         pesan(res.pesan, res.ok ? 'ok' : 'err');
-        if (res.ok) { $('f').reset(); render(); }
+        if (res.ok) { $('f').reset(); hitungAlasan(); render(); }
       })
       .catch(function (e) { pesan('Gagal mengirim: ' + pesanError(e), 'err'); })
       .then(function () { $('btn').disabled = false; $('btn').textContent = 'Kirim'; });
