@@ -187,8 +187,9 @@
       <fieldset>
         <legend>Isi laporan</legend>
         <div class="opsi">
-          <label><input type="radio" name="expIsi" value="hadir" checked> <span>Kehadiran saja<small>Nama, tanggal, jenis, konsumsi. Tanpa uang.</small></span></label>
-          <label><input type="radio" name="expIsi" value="uang"> <span>Kehadiran + hitungan lembur<small>Ditambah jam mulai-selesai, jam, dan dana lembur.</small></span></label>
+          <label><input type="radio" name="expIsi" value="hadir" checked> <span>Kehadiran saja<small>Nama, tanggal, jenis, konsumsi. Tanpa jam dan tanpa uang.</small></span></label>
+          <label><input type="radio" name="expIsi" value="jam"> <span>Jam lembur, tanpa rupiah<small>Ditambah jam mulai-selesai dan total jam (di-highlight). Tanpa uang.</small></span></label>
+          <label><input type="radio" name="expIsi" value="uang"> <span>Lengkap dengan rupiah<small>Ditambah dana lembur dan adjustment.</small></span></label>
         </div>
       </fieldset>
       <div class="unduh">
@@ -439,7 +440,8 @@
   }
   function exportLaporan(format) {
     var tombol = [$('btnXlsx'), $('btnPdf')];
-    var opsi = { uang: pilihanRadio('expIsi') === 'uang' };
+    var isi = pilihanRadio('expIsi');
+    var opsi = { uang: isi === 'uang', jam: isi === 'jam' || isi === 'uang' };
     var r;
     try { r = rentangExport(); } catch (e) { expPesan(e.message, 'gagal'); return Promise.resolve(); }
     tombol.forEach(function (b) { b.disabled = true; });

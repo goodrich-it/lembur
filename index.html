@@ -39,11 +39,28 @@
     .tag.tdk { background: #fde7c3; color: #8a4b00; }
     #pilihWeekend { display: flex; gap: 10px; margin-top: 10px; }
     #pilihWeekend .opt { flex: 1; align-items: center; }
-    #pilihSelesai { margin-top: 12px; padding: 14px; border-radius: 12px; background: #fff6e8; border: 1px dashed #e8b55f; }
-    #pilihSelesai .judul { margin: 0 0 10px; font-size: 14px; color: #6b4300; }
+    #pilihSelesai { padding: 14px; border-radius: 12px; background: #f7f8fb; border: 1px solid #e3e7ef; }
+    #pilihSelesai .ket { margin: 0 0 12px; font-size: 13px; color: #475066; line-height: 1.5; }
+    #pilihSelesai .ket b.hijau { color: #15633d; }
+    #hasilSelesai { margin: 12px 0 0; min-height: 22px; font-size: 14px; font-weight: 600; color: #475066; }
+    #riwayatBar { margin: 8px 0 0; }
+    #btnRiwayat { margin: 0; padding: 9px 14px; font-size: 14px; font-weight: 600; color: #1f4fb0; background: #eef3ff; border: 1.5px solid #c9d8fb; border-radius: 10px; cursor: pointer; }
+    #btnRiwayat:disabled { opacity: .6; cursor: wait; }
+    #riwayatBox { margin-top: 10px; padding: 14px; border-radius: 12px; background: #f7f8fb; border: 1px solid #e3e7ef; font-size: 14px; }
+    #riwayatBox h3 { margin: 0 0 4px; font-size: 15px; }
+    #riwayatBox .ring { margin: 0 0 10px; color: #475066; font-size: 13px; }
+    #riwayatBox ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+    #riwayatBox li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid #e8ebf2; }
+    #riwayatBox li .tgl { font-weight: 700; min-width: 130px; }
+    #riwayatBox li .jam { color: #475066; }
+    #riwayatBox .kosong, #riwayatBox .galat { color: #667085; margin: 0; }
+    #riwayatBox .galat { color: #b42318; }
+    #riwayatBox .tutup { margin: 10px 0 0; padding: 6px 12px; font-size: 13px; font-weight: 600; color: #475066; background: #fff; border: 1px solid #d5dbe6; border-radius: 8px; cursor: pointer; }
     .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
     .chips button { margin: 0; width: auto; padding: 12px 0; font-size: 16px; font-weight: 700; border-radius: 10px; background: #fff; color: #8a4b00; border: 1.5px solid #e8c68a; cursor: pointer; }
     .chips button.on { background: #d97706; border-color: #d97706; color: #fff; box-shadow: 0 4px 10px rgba(217,119,6,.3); }
+    .chips button.makan { color: #15633d; border-color: #9fd6b8; background: #f1faf5; }
+    .chips button.makan.on { background: #1d7f4e; border-color: #1d7f4e; color: #fff; box-shadow: 0 4px 10px rgba(29,127,78,.3); }
     textarea { width: 100%; min-height: 92px; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.45; border: 1.5px solid #d5dbe6; border-radius: 12px; background: #fff; color: #1d2433; resize: vertical; }
     textarea:focus { outline: none; border-color: #1f6feb; box-shadow: 0 0 0 4px rgba(31,111,235,.15); }
     .wajib { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #fde8e6; color: #b42318; font-size: 11px; font-weight: 700; }
@@ -78,6 +95,8 @@
       <label class="f" for="nama"><span class="no"></span>Nama</label>
       <input type="text" id="nama" list="daftarNama" placeholder="Ketik lalu pilih nama">
       <datalist id="daftarNama"></datalist>
+      <div id="riwayatBar" hidden><button type="button" id="btnRiwayat">Lihat riwayat lembur</button></div>
+      <div id="riwayatBox" hidden aria-live="polite"></div>
 
       <label class="f" for="dept"><span class="no"></span>Departemen</label>
       <select id="dept"><option value="">— Pilih departemen —</option></select>
@@ -103,21 +122,12 @@
 
       <div class="kanan">
       <fieldset id="fsKonsumsi" hidden>
-        <legend class="judul"><span class="no"></span>Lembur sampai jam berapa?</legend>
-        <div class="pilihan">
-          <label class="opt ya">
-            <input type="radio" name="konsumsi" value="YA">
-            <span id="lblYa"></span>
-          </label>
-          <label class="opt tdk">
-            <input type="radio" name="konsumsi" value="TIDAK">
-            <span id="lblTidak"></span>
-          </label>
-        </div>
-        <div id="pilihSelesai" hidden>
-          <div class="judul" id="judulSelesai">Pilih jam selesai lembur</div>
+        <legend class="judul"><span class="no"></span>Lembur selesai jam berapa?</legend>
+        <div id="pilihSelesai">
+          <p class="ket" id="ketSelesai"></p>
           <div class="chips" id="chipSelesai"></div>
           <select id="selesai" hidden><option value="">— Pilih jam selesai —</option></select>
+          <p id="hasilSelesai"></p>
         </div>
       </fieldset>
 
@@ -143,7 +153,6 @@
   function pesan(teks, jenis) { var m = $('msg'); m.textContent = teks; m.className = jenis || ''; }
   function radio(v) { return document.querySelector('input[name=jenis][value=' + v + ']'); }
   function jenisDipilih() { var r = document.querySelector('input[name=jenis]:checked'); return r ? r.value : ''; }
-  function konsumsiDipilih() { var r = document.querySelector('input[name=konsumsi]:checked'); return r ? r.value : ''; }
 
   // Tandai kartu pilihan yang aktif (tanpa bergantung pada :has()).
   function syncOpts() {
@@ -156,37 +165,91 @@
   function syncChips() {
     var v = $('selesai').value;
     document.querySelectorAll('#chipSelesai button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+    var info = infoJenis(), h = $('hasilSelesai');
+    if (!v || !info) { h.textContent = ''; h.style.color = ''; return; }
+    var makan = v >= info.makan;
+    h.textContent = 'Selesai jam ' + v + ' — ' + (makan ? 'dapat konsumsi' : 'tanpa konsumsi');
+    h.style.color = makan ? '#15633d' : '#8a4b00';
+  }
+  function infoJenis() {
+    var j = jenisDipilih();
+    return j === 'WEEKDAY' ? LEMBUR.weekday : (j === 'WEEKEND' ? LEMBUR.weekend : null);
   }
 
-  // Pilihan konsumsi & jam selesai mengikuti jenis (weekday/weekend) yang dipilih.
+  // Pilihan jam selesai mengikuti jenis (weekday/weekend). Jam >= batas konsumsi = dapat konsumsi (otomatis).
   var jenisSelesai = '';
   function renderKonsumsi() {
     var j = jenisDipilih();
-    var info = j === 'WEEKDAY' ? LEMBUR.weekday : (j === 'WEEKEND' ? LEMBUR.weekend : null);
+    var info = infoJenis();
     $('fsKonsumsi').hidden = !info;
     if (!info) { jenisSelesai = ''; syncOpts(); return; }
-    $('lblYa').innerHTML = '';
-    $('lblYa').appendChild(document.createTextNode('Sampai jam ' + info.makan + ' atau lebih'));
-    var ty = document.createElement('span'); ty.className = 'tag ya'; ty.textContent = 'Dapat konsumsi'; $('lblYa').appendChild(ty);
-    var sy = document.createElement('small'); sy.textContent = 'Lembur penuh sampai batas jam konsumsi.'; $('lblYa').appendChild(sy);
-    $('lblTidak').innerHTML = '';
-    $('lblTidak').appendChild(document.createTextNode('Kurang dari jam ' + info.makan));
-    var tt = document.createElement('span'); tt.className = 'tag tdk'; tt.textContent = 'Tanpa konsumsi'; $('lblTidak').appendChild(tt);
-    var st = document.createElement('small'); st.textContent = 'Tanpa konsumsi. Wajib isi jam selesai.'; $('lblTidak').appendChild(st);
+    var ket = $('ketSelesai'); ket.innerHTML = '';
+    ket.appendChild(document.createTextNode('Pilih jam selesai lembur. Selesai jam ' + info.makan + ' atau lebih '));
+    var hj = document.createElement('b'); hj.className = 'hijau'; hj.textContent = '(hijau) = dapat konsumsi'; ket.appendChild(hj);
+    ket.appendChild(document.createTextNode('. Sebelum jam ' + info.makan + ' = tanpa konsumsi.'));
     if (jenisSelesai !== j) { // isi ulang pilihan jam hanya saat jenis berganti
       var sel = $('selesai'); sel.innerHTML = '<option value="">— Pilih jam selesai —</option>';
       var chips = $('chipSelesai'); chips.innerHTML = '';
       info.pilihan.forEach(function (x) {
         var o = document.createElement('option'); o.value = x; o.textContent = x; sel.appendChild(o);
         var b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('data-v', x);
+        if (x >= info.makan) b.className = 'makan';
         b.addEventListener('click', function () { sel.value = x; syncChips(); });
         chips.appendChild(b);
       });
       jenisSelesai = j;
     }
-    $('pilihSelesai').hidden = konsumsiDipilih() !== 'TIDAK';
     syncChips();
     syncOpts();
+  }
+
+  // Riwayat lembur satu nama (tanpa uang dan tanpa alasan).
+  function kunciTgl(k) { var p = k.split('-'); return +(p[2] + p[1] + p[0]); }
+  function jamFmt(x) { return String(x).replace('.', ','); }
+  function tutupRiwayat() { $('riwayatBox').hidden = true; $('riwayatBox').innerHTML = ''; }
+  function cekNama() {
+    var k = byNama[norm($('nama').value)];
+    $('riwayatBar').hidden = !k;
+    if (k) $('btnRiwayat').textContent = 'Lihat riwayat lembur ' + k.nama;
+    tutupRiwayat();
+    return k;
+  }
+  function tampilRiwayat(r) {
+    var box = $('riwayatBox'); box.innerHTML = '';
+    var h = document.createElement('h3'); h.textContent = 'Riwayat lembur ' + r.nama; box.appendChild(h);
+    var ring = document.createElement('p'); ring.className = 'ring';
+    ring.textContent = r.hari + ' hari terakhir: ' + r.jumlah + ' kali lembur · ' + jamFmt(r.totalJam) + ' jam · ' + r.porsi + ' konsumsi';
+    box.appendChild(ring);
+    if (!r.daftar.length) {
+      var kosong = document.createElement('p'); kosong.className = 'kosong'; kosong.textContent = 'Belum ada lembur dalam ' + r.hari + ' hari terakhir.'; box.appendChild(kosong);
+    } else {
+      var ul = document.createElement('ul');
+      r.daftar.forEach(function (x) {
+        var li = document.createElement('li');
+        var t = document.createElement('span'); t.className = 'tgl'; t.textContent = x.hari + ', ' + x.tanggal; li.appendChild(t);
+        var j = document.createElement('span'); j.className = 'jam';
+        j.textContent = x.jenis + ' · ' + x.mulai + '–' + x.selesai + ' (' + jamFmt(x.jam) + ' jam)' + (x.perluDicek ? ' · jam selesai belum diisi' : '');
+        li.appendChild(j);
+        var tag = document.createElement('span'); tag.className = 'tag ' + (x.konsumsi ? 'ya' : 'tdk'); tag.textContent = x.konsumsi ? 'Dapat konsumsi' : 'Tanpa konsumsi'; li.appendChild(tag);
+        if (kunciTgl(x.tanggal) > kunciTgl(r.hariIni)) { var n = document.createElement('span'); n.className = 'tag'; n.style.background = '#e7efff'; n.style.color = '#1f4fb0'; n.textContent = 'Akan datang'; li.appendChild(n); }
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+    var tp = document.createElement('button'); tp.type = 'button'; tp.className = 'tutup'; tp.textContent = 'Tutup'; tp.addEventListener('click', tutupRiwayat); box.appendChild(tp);
+    box.hidden = false;
+  }
+  function bukaRiwayat() {
+    var k = byNama[norm($('nama').value)];
+    if (!k) return;
+    var btn = $('btnRiwayat'); btn.disabled = true; btn.textContent = 'Memuat...';
+    apiGet({ api: 'riwayat', nama: k.nama })
+      .then(tampilRiwayat)
+      .catch(function (e) {
+        var box = $('riwayatBox'); box.innerHTML = '';
+        var p = document.createElement('p'); p.className = 'galat'; p.textContent = 'Gagal memuat riwayat: ' + pesanError(e); box.appendChild(p); box.hidden = false;
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'Lihat riwayat lembur ' + k.nama; });
   }
 
   function isiAwal(d) {
@@ -203,7 +266,10 @@
     });
     var jam = d.jam || {};
     if (jam.weekday || jam.weekend) {
-      var baris = ['Ketentuan lembur:', 'Konsumsi hanya jika lembur sesuai dengan ketentuan jam ini.'];
+      var lw = (d.lembur || {}).weekday, le = (d.lembur || {}).weekend;
+      var baris = ['Ketentuan lembur:', lw && le
+        ? 'Pilih jam selesai lembur. Selesai jam ' + lw.makan + ' (weekday) / ' + le.makan + ' (weekend) atau lebih = dapat konsumsi.'
+        : 'Konsumsi hanya jika lembur sesuai dengan ketentuan jam ini.'];
       if (jam.weekday) baris.push('Weekday : ' + jam.weekday + '.');
       if (jam.weekend) baris.push('Weekend : ' + jam.weekend);
       $('jamInfo').textContent = baris.join('\n');
@@ -237,11 +303,11 @@
   }
 
   $('nama').addEventListener('input', function () {
-    var k = byNama[norm(this.value)];
+    var k = cekNama();
     if (k && k.departemen) $('dept').value = k.departemen;
   });
+  $('btnRiwayat').addEventListener('click', bukaRiwayat);
   document.querySelectorAll('input[name=jenis]').forEach(function (r) { r.addEventListener('change', render); });
-  document.querySelectorAll('input[name=konsumsi]').forEach(function (r) { r.addEventListener('change', renderKonsumsi); });
   $('alasan').addEventListener('input', hitungAlasan);
   document.querySelectorAll('#pilihWeekend input').forEach(function (c) { c.addEventListener('change', syncOpts); });
 
@@ -259,21 +325,15 @@
       if ($('minggu').checked) hari.push('MINGGU');
       if (!hari.length) return pesan('Centang Sabtu dan/atau Minggu.', 'err');
     }
-    var info = (jenis === 'WEEKDAY' ? LEMBUR.weekday : LEMBUR.weekend) || {};
-    var konsumsi = konsumsiDipilih();
-    if (!konsumsi) return pesan('Pilih lembur sampai jam ' + info.makan + ' atau lebih, atau kurang dari jam ' + info.makan + '.', 'err');
-    var selesai = '';
-    if (konsumsi === 'TIDAK') {
-      selesai = $('selesai').value;
-      if (!selesai) return pesan('Pilih jam selesai lembur.', 'err');
-    }
+    var selesai = $('selesai').value;
+    if (!selesai) return pesan('Pilih jam selesai lembur.', 'err');
     var alasan = $('alasan').value.replace(/\s+/g, ' ').trim();
     if (alasan.length < 5) return pesan('Isi alasan lembur (minimal 5 karakter).', 'err');
     $('btn').disabled = true; $('btn').textContent = 'Mengirim...'; pesan('');
-    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, konsumsi: konsumsi, selesai: selesai, alasan: alasan } })
+    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, selesai: selesai, alasan: alasan } })
       .then(function (res) {
         pesan(res.pesan, res.ok ? 'ok' : 'err');
-        if (res.ok) { $('f').reset(); hitungAlasan(); render(); }
+        if (res.ok) { $('f').reset(); hitungAlasan(); cekNama(); render(); }
       })
       .catch(function (e) { pesan('Gagal mengirim: ' + pesanError(e), 'err'); })
       .then(function () { $('btn').disabled = false; $('btn').textContent = 'Kirim'; });
