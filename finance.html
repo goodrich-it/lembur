@@ -38,6 +38,27 @@
     td.alasan { white-space: normal; min-width: 220px; max-width: 360px; }
     tfoot td { font-weight: 700; border-top: 2px solid #d0d5dd; }
     .kosong { color: #98a2b3; padding: 18px 0; text-align: center; }
+    details.panel { border: 1px solid #e3e7ee; border-radius: 10px; margin: 0 0 12px; background: #fff; }
+    details.panel > summary { padding: 12px 14px; font-weight: 600; font-size: 15px; cursor: pointer; }
+    details.panel > summary span { font-weight: 500; color: #1f4fb0; }
+    details.panel[open] > summary { border-bottom: 1px solid #eef0f3; }
+    .pbody { padding: 12px 14px 14px; }
+    .mode { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 12px; }
+    .mode label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #e3e7ee; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .mode label.on { border-color: #1f6feb; background: #f5f9ff; }
+    .mode input { margin-top: 3px; width: 18px; height: 18px; }
+    .mode small { display: block; color: #5b6476; font-size: 12px; font-weight: 400; margin-top: 2px; }
+    .form2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 12px 0 4px; }
+    .form2 label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5b6476; flex: 1 1 140px; }
+    .form2 input { padding: 9px 10px; font-size: 14px; border: 1px solid #cfd5df; border-radius: 8px; width: 100%; }
+    .form2 .tambah { padding: 10px 16px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #1f6feb; color: #fff; cursor: pointer; flex: 0 0 auto; }
+    .form2 .tambah:disabled { opacity: .6; cursor: wait; }
+    .pmsg { font-size: 13px; margin: 6px 0 0; min-height: 18px; }
+    .pmsg.ok { color: #0a7a33; } .pmsg.gagal { color: #b42318; }
+    tr.batal td { color: #98a2b3; text-decoration: line-through; }
+    tr.batal td.aksi { text-decoration: none; }
+    td.aksi button { padding: 4px 10px; font-size: 12px; border: 1px solid #f0c4be; background: #fff; color: #b42318; border-radius: 6px; cursor: pointer; }
+    td.catatan { white-space: normal; min-width: 160px; max-width: 320px; }
     .exp h2 { font-size: 18px; margin: 0 0 4px; text-align: center; }
     .exp .sub { font-size: 14px; color: #5b6476; text-align: center; margin: 0 0 18px; }
     .exp fieldset { border: 1px solid #e3e7ee; border-radius: 10px; margin: 0 0 14px; padding: 10px 14px 12px; }
@@ -97,10 +118,53 @@
         <div><span>Weekday / Weekend</span><b id="kWdWe">–</b></div>
         <div><span>Porsi konsumsi</span><b id="kPorsi">–</b></div>
         <div><span>Total jam</span><b id="kJam">–</b></div>
-        <div><span>Total dana lembur</span><b id="kDana">–</b></div>
+        <div><span>Adjustment</span><b id="kAdj">–</b></div>
+        <div><span>Total dana</span><b id="kDana">–</b></div>
       </div>
+
+      <details class="panel" id="panelTarif">
+        <summary>Tarif per jam: <span id="sumTarif">–</span></summary>
+        <div class="pbody">
+          <div class="mode" id="modeTarif">
+            <label><input type="radio" name="modeTarif" value="PERIODE"> <span>Sesuai tanggal berlaku<small>Tarif lama tetap dipakai untuk tanggal sebelum tarif baru berlaku.</small></span></label>
+            <label><input type="radio" name="modeTarif" value="SEMUA"> <span>Satu tarif untuk semua<small>Tarif terbaru dipakai untuk semua tanggal, termasuk laporan lama.</small></span></label>
+          </div>
+          <div class="scroll"><table>
+            <thead><tr><th>Berlaku sejak</th><th class="r">Per jam</th><th class="r">Per 30 menit</th><th>Catatan</th><th>Dibuat</th><th></th></tr></thead>
+            <tbody id="tbTarif"></tbody>
+          </table></div>
+          <div class="form2">
+            <label>Berlaku sejak (kosong = dari awal)<input id="tfBerlaku" placeholder="DD-MM-YYYY" inputmode="numeric"></label>
+            <label>Tarif per jam (Rp)<input id="tfPerJam" placeholder="contoh 20000" inputmode="numeric"></label>
+            <label>Catatan (boleh kosong)<input id="tfCatatan" maxlength="200"></label>
+            <button type="button" class="tambah" id="tfTambah">Tambah tarif</button>
+          </div>
+          <p class="pmsg" id="tarifMsg" role="status"></p>
+          <p class="info" style="text-align:left">Dihitung per 30 menit (setengah tarif per jam). Tidak ada yang terkunci: tarif bisa ditambah atau dibatalkan kapan saja, dan rekap langsung dihitung ulang. File export yang sudah diunduh tidak ikut berubah.</p>
+        </div>
+      </details>
+
+      <details class="panel" id="panelAdj">
+        <summary>Adjustment per orang: <span id="sumAdj">–</span></summary>
+        <div class="pbody">
+          <div class="scroll"><table>
+            <thead><tr><th>Tanggal</th><th>Nama</th><th class="r">Nominal (Rp)</th><th>Catatan</th><th></th></tr></thead>
+            <tbody id="tbAdj"></tbody>
+          </table></div>
+          <div class="form2">
+            <label>Tanggal<input id="adjTanggal" placeholder="DD-MM-YYYY" inputmode="numeric"></label>
+            <label>Nama<input id="adjNama" list="daftarKary" placeholder="Ketik lalu pilih nama" autocomplete="off"></label>
+            <label>Nominal (Rp, minus = potongan)<input id="adjNominal" placeholder="contoh 50000 atau -20000" inputmode="numeric"></label>
+            <label>Catatan (wajib)<input id="adjCatatan" maxlength="200"></label>
+            <button type="button" class="tambah" id="adjTambah">Tambah adjustment</button>
+          </div>
+          <datalist id="daftarKary"></datalist>
+          <p class="pmsg" id="adjMsg" role="status"></p>
+          <p class="info" style="text-align:left">Adjustment masuk ke rekap periode yang memuat tanggalnya, dan ikut di total dan export (laporan dengan uang). Salah input? Batalkan lalu tambah ulang.</p>
+        </div>
+      </details>
       <div class="scroll"><table>
-        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend</th><th class="r">Total lembur</th><th class="r">Konsumsi</th><th class="r">Jam</th><th class="r">Dana (Rp)</th></tr></thead>
+        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend</th><th class="r">Total lembur</th><th class="r">Konsumsi</th><th class="r">Jam</th><th class="r">Lembur (Rp)</th><th class="r">Adjustment (Rp)</th><th class="r">Total (Rp)</th></tr></thead>
         <tbody id="tbRekap"></tbody>
         <tfoot id="tfRekap"></tfoot>
       </table></div>
@@ -182,34 +246,132 @@
     $('upd').textContent = 'Diperbarui ' + hari.diperbarui + ' WIB · otomatis tiap 60 detik';
   }
 
+  function nominalTeks(n) { return (n < 0 ? '-' : '') + rp(Math.abs(n)); }
+  function kunciTgl(b) { if (!b) return 0; var p = b.split('-'); return +(p[2] + p[1] + p[0]); }
+
   function renderRekap() {
     if (!rekap) return;
     $('awal').value = rekap.awal; $('akhir').value = rekap.akhir;
     var s = rekap.set;
     var t = rekap.total;
-    $('infoTarif').textContent = 'Periode ' + rekap.awal + ' s/d ' + rekap.akhir + ' · Tarif ' + rp(s.tarif30) + ' per 30 menit' +
-      ' · dihitung mulai weekday ' + menitTeks(s.mulaiWd) + ', weekend ' + menitTeks(s.mulaiWe) +
+    var tf = s.tarif;
+    var aktif = tf ? tf.daftar.filter(function (x) { return x.status === 'AKTIF'; }) : [];
+    var perJam = s.tarifPerJam != null ? s.tarifPerJam : s.tarif30 * 2;
+    var banyak = tf && tf.mode === 'PERIODE' && aktif.length > 1;
+    $('infoTarif').textContent = 'Periode ' + rekap.awal + ' s/d ' + rekap.akhir + ' · ' +
+      (banyak ? 'Tarif per jam sesuai tanggal berlaku (sekarang ' + rp(perJam) + ')' : 'Tarif ' + rp(perJam) + ' per jam') +
+      ' · dihitung per 30 menit mulai weekday ' + menitTeks(s.mulaiWd) + ', weekend ' + menitTeks(s.mulaiWe) +
       (t.lemburManajemen ? ' · ' + t.lemburManajemen + ' lembur oleh manajemen (dapat makan, tanpa uang lembur)' : '');
     $('kTotal').textContent = t.weekday + t.weekend;
     $('kWdWe').textContent = t.weekday + ' / ' + t.weekend;
     $('kPorsi').textContent = t.porsi;
     $('kJam').textContent = jamTeks(t.jam);
+    $('kAdj').textContent = nominalTeks(t.adjustment || 0);
     $('kDana').textContent = rp(t.dana);
     var tb = $('tbRekap'); tb.innerHTML = '';
-    if (!rekap.rows.length) { var tr = document.createElement('tr'); var td = el('td', 'Tidak ada lembur pada periode ini.', 'kosong'); td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); }
+    if (!rekap.rows.length) { var tr = document.createElement('tr'); var td = el('td', 'Tidak ada lembur pada periode ini.', 'kosong'); td.colSpan = 11; tr.appendChild(td); tb.appendChild(tr); }
     rekap.rows.forEach(function (r, i) {
       var tr = document.createElement('tr');
-      [[i + 1, 'no'], [r.manajemen ? r.nama + ' (Manajemen)' : r.nama], [r.departemen], [r.weekday, 'r'], [r.weekend, 'r'], [r.weekday + r.weekend, 'r'], [r.porsi, 'r'], [jamTeks(r.jam), 'r'], [r.manajemen ? 'Rp 0 (manajemen)' : rp(r.total), 'r']]
+      var lembur = r.danaLembur != null ? r.danaLembur : r.total;
+      [[i + 1, 'no'], [r.manajemen ? r.nama + ' (Manajemen)' : r.nama], [r.departemen], [r.weekday, 'r'], [r.weekend, 'r'], [r.weekday + r.weekend, 'r'], [r.porsi, 'r'], [jamTeks(r.jam), 'r'],
+        [r.manajemen ? 'Rp 0 (manajemen)' : rp(lembur), 'r'], [nominalTeks(r.adjustment || 0), 'r'], [rp(r.total), 'r']]
         .forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
       tb.appendChild(tr);
     });
-    var tf = $('tfRekap'); tf.innerHTML = '';
+    var tfo = $('tfRekap'); tfo.innerHTML = '';
     var trf = document.createElement('tr');
-    [['', ''], ['TOTAL'], [''], [t.weekday, 'r'], [t.weekend, 'r'], [t.weekday + t.weekend, 'r'], [t.porsi, 'r'], [jamTeks(t.jam), 'r'], [rp(t.dana), 'r']]
+    [['', ''], ['TOTAL'], [''], [t.weekday, 'r'], [t.weekend, 'r'], [t.weekday + t.weekend, 'r'], [t.porsi, 'r'], [jamTeks(t.jam), 'r'],
+      [rp(t.danaLembur != null ? t.danaLembur : t.dana), 'r'], [nominalTeks(t.adjustment || 0), 'r'], [rp(t.dana), 'r']]
       .forEach(function (c) { trf.appendChild(el('td', c[0], c[1])); });
-    tf.appendChild(trf);
+    tfo.appendChild(trf);
+    renderTarif(); renderAdj();
     $('upd').textContent = 'Diperbarui ' + rekap.diperbarui + ' WIB';
   }
+
+  /* ---------- Tarif & adjustment (diubah finance dari halaman ini) ---------- */
+  function pesanPanel(id, teks, cls) { $(id).textContent = teks || ''; $(id).className = 'pmsg' + (cls ? ' ' + cls : ''); }
+  function kirimFinance(aksi, payload, tombol, msgId, okTeks) {
+    if (tombol) tombol.disabled = true;
+    pesanPanel(msgId, 'Menyimpan...');
+    return apiPost({ aksi: aksi, kode: KODE, payload: payload })
+      .then(function () { return muatRekap(rekap.awal, rekap.akhir).then(function () { pesanPanel(msgId, okTeks, 'ok'); return true; }); })
+      .catch(function (e) { pesanPanel(msgId, 'Gagal: ' + pesanError(e), 'gagal'); return false; })
+      .then(function (ok) { if (tombol) tombol.disabled = false; return ok; });
+  }
+  function tombolBatal(aksi, id, msgId, okTeks) {
+    var td = document.createElement('td'); td.className = 'aksi';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Batalkan';
+    var timer = null;
+    b.onclick = function () {
+      if (!b.getAttribute('data-yakin')) { // dua langkah: klik pertama minta konfirmasi
+        b.setAttribute('data-yakin', '1'); b.textContent = 'Yakin batalkan?';
+        timer = setTimeout(function () { b.removeAttribute('data-yakin'); b.textContent = 'Batalkan'; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      kirimFinance(aksi, { id: id }, b, msgId, okTeks);
+    };
+    td.appendChild(b); return td;
+  }
+
+  function renderTarif() {
+    var tf = rekap.set.tarif;
+    if (!tf) { $('panelTarif').hidden = true; return; }
+    $('panelTarif').hidden = false;
+    var aktif = tf.daftar.filter(function (x) { return x.status === 'AKTIF'; });
+    var perJam = rekap.set.tarifPerJam;
+    $('sumTarif').textContent = rp(perJam) + ' · ' + (tf.mode === 'SEMUA' ? 'satu tarif untuk semua tanggal' : (aktif.length > 1 ? 'sesuai tanggal berlaku' : 'tarif tunggal'));
+    document.querySelectorAll('input[name=modeTarif]').forEach(function (r) {
+      r.checked = r.value === tf.mode; r.parentNode.classList.toggle('on', r.checked);
+    });
+    var tb = $('tbTarif'); tb.innerHTML = '';
+    var urut = tf.daftar.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return kunciTgl(a.x.berlaku) - kunciTgl(b.x.berlaku) || a.i - b.i; });
+    urut.forEach(function (o) {
+      var x = o.x, tr = document.createElement('tr');
+      if (x.status === 'BATAL') tr.className = 'batal';
+      [[x.berlaku || 'Dari awal'], [rp(x.perJam), 'r'], [rp(x.perJam / 2), 'r'], [x.catatan, 'catatan'], [x.dibuat]].forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
+      if (x.status === 'AKTIF') tr.appendChild(tombolBatal('tarifBatal', x.id, 'tarifMsg', 'Tarif dibatalkan. Rekap dihitung ulang.'));
+      else tr.appendChild(el('td', 'dibatalkan', 'aksi'));
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderAdj() {
+    var daftar = rekap.adj || [];
+    var aktif = daftar.filter(function (x) { return x.status === 'AKTIF'; });
+    var jumlah = aktif.reduce(function (a, x) { return a + x.nominal; }, 0);
+    $('sumAdj').textContent = aktif.length ? aktif.length + ' di periode ini (' + nominalTeks(jumlah) + ')' : 'belum ada di periode ini';
+    var dl = $('daftarKary');
+    if (!dl.childNodes.length && rekap.karyawan) rekap.karyawan.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+    if (!$('adjTanggal').value) $('adjTanggal').value = hari ? hari.hariIni : rekap.akhir;
+    var tb = $('tbAdj'); tb.innerHTML = '';
+    if (!daftar.length) { var tr0 = document.createElement('tr'); var td0 = el('td', 'Belum ada adjustment pada periode ini.', 'kosong'); td0.colSpan = 5; tr0.appendChild(td0); tb.appendChild(tr0); }
+    daftar.forEach(function (x) {
+      var tr = document.createElement('tr');
+      if (x.status === 'BATAL') tr.className = 'batal';
+      [[x.tanggal], [x.nama], [nominalTeks(x.nominal), 'r'], [x.catatan, 'catatan']].forEach(function (c) { tr.appendChild(el('td', c[0], c[1])); });
+      if (x.status === 'AKTIF') tr.appendChild(tombolBatal('adjBatal', x.id, 'adjMsg', 'Adjustment dibatalkan. Rekap dihitung ulang.'));
+      else tr.appendChild(el('td', 'dibatalkan', 'aksi'));
+      tb.appendChild(tr);
+    });
+  }
+
+  document.querySelectorAll('input[name=modeTarif]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (!rekap || !r.checked) return;
+      kirimFinance('tarifMode', { mode: r.value }, null, 'tarifMsg', r.value === 'SEMUA' ? 'Mode: satu tarif untuk semua tanggal.' : 'Mode: sesuai tanggal berlaku.');
+    });
+  });
+  $('tfTambah').onclick = function () {
+    if (!rekap) return;
+    kirimFinance('tarifTambah', { berlaku: $('tfBerlaku').value.trim(), perJam: $('tfPerJam').value.trim(), catatan: $('tfCatatan').value.trim() }, $('tfTambah'), 'tarifMsg', 'Tarif ditambahkan. Rekap dihitung ulang.')
+      .then(function (ok) { if (ok) { $('tfBerlaku').value = ''; $('tfPerJam').value = ''; $('tfCatatan').value = ''; } });
+  };
+  $('adjTambah').onclick = function () {
+    if (!rekap) return;
+    kirimFinance('adjTambah', { tanggal: $('adjTanggal').value.trim(), nama: $('adjNama').value.trim(), nominal: $('adjNominal').value.trim(), catatan: $('adjCatatan').value.trim() }, $('adjTambah'), 'adjMsg', 'Adjustment ditambahkan. Rekap dihitung ulang.')
+      .then(function (ok) { if (ok) { $('adjNama').value = ''; $('adjNominal').value = ''; $('adjCatatan').value = ''; } });
+  };
 
   function muatHari() {
     return apiGet({ api: 'financeHari', kode: KODE, tanggal: dipilih })

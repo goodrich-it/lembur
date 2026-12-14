@@ -23,12 +23,26 @@ function namaFileExport(d, opsi, ext) {
 }
 function judulLaporan(opsi) { return opsi.uang ? 'Laporan Lembur' : 'Laporan Kehadiran Lembur'; }
 function menitTeks(m) { var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? '0' : '') + h + ':' + (n < 10 ? '0' : '') + n; }
-function jumlahOrang(d) { return d.rows.length; }
+function jumlahOrang(d) { return d.rows.filter(function (r) { return r.weekday + r.weekend > 0; }).length; }
+function adaAdj(d) { return !!(d.adj && d.adj.length); }
+function nominalTeks(n) { return (n < 0 ? '-' : '') + angkaID(Math.abs(n)); }
 function lemburTotal(d) { return d.total.weekday + d.total.weekend; }
 function yaTidak(b) { return b ? 'Ya' : 'Tidak'; }
 function waktuTeks(r) { return r.mulai + '-' + r.selesai + (r.perluDicek ? ' (cek)' : ''); }
+/** Tarif per jam yang dipakai di periode laporan: satu angka, atau beberapa kalau berubah menurut tanggal berlaku. */
+function tarifRingkas(d) {
+  var t = d.set.tarif;
+  if (!t) return 'Rp ' + angkaID(d.set.tarif30 * 2);
+  var aktif = t.daftar.filter(function (x) { return x.status === 'AKTIF'; });
+  if (t.mode === 'SEMUA' || aktif.length < 2) return 'Rp ' + angkaID(t.mode === 'SEMUA' ? aktif[aktif.length - 1].perJam : d.set.tarifPerJam);
+  var perTgl = {};
+  aktif.forEach(function (x) { perTgl[x.berlaku] = x; }); // tanggal sama: yang terakhir dibuat
+  var kunci = function (b) { if (!b) return 0; var p = b.split('-'); return +(p[2] + p[1] + p[0]); };
+  return Object.keys(perTgl).sort(function (a, b) { return kunci(a) - kunci(b); })
+    .map(function (b) { return 'Rp ' + angkaID(perTgl[b].perJam) + (b ? ' sejak ' + b : ''); }).join('; ');
+}
 function catatanTarif(d) {
-  return 'Tarif Rp ' + angkaID(d.set.tarif30) + ' per 30 menit (sisa kurang dari 30 menit tidak dihitung), dihitung mulai weekday ' +
+  return 'Tarif per jam ' + tarifRingkas(d) + ', dihitung per 30 menit (sisa kurang dari 30 menit tidak dihitung), dihitung mulai weekday ' +
     menitTeks(d.set.mulaiWd) + ' dan weekend ' + menitTeks(d.set.mulaiWe) + '. Yang dapat konsumsi dihitung sampai ' +
     menitTeks(d.set.makanWd) + ' (weekday) / ' + menitTeks(d.set.makanWe) + ' (weekend) kecuali jam selesai diisi. ' +
     'Tanda (M) = manajemen: dapat makan, tanpa uang lembur. (cek) = jam selesai belum diisi.';
@@ -63,7 +77,7 @@ function buatPdf(d, opsi, jsPDF) {
   }
 
   var kartu = opsi.uang
-    ? [['Total lembur', String(lemburTotal(d))], ['Porsi konsumsi', String(d.total.porsi)], ['Total jam', jamTeks(d.total.jam)], ['Total dana lembur', 'Rp ' + angkaID(d.total.dana)]]
+    ? [['Total lembur', String(lemburTotal(d))], ['Porsi konsumsi', String(d.total.porsi)], ['Total jam', jamTeks(d.total.jam)], [adaAdj(d) ? 'Total dana + adjustment' : 'Total dana lembur', 'Rp ' + angkaID(d.total.dana)]]
     : [['Total lembur', String(lemburTotal(d))], ['Weekday / Weekend', d.total.weekday + ' / ' + d.total.weekend], ['Porsi konsumsi', String(d.total.porsi)], ['Jumlah orang', String(jumlahOrang(d))]];
   var gap = 8, bw = (W - 2 * M - gap * (kartu.length - 1)) / kartu.length, bh = 46;
   doc.setDrawColor.apply(doc, GARIS); doc.setLineWidth(1);
@@ -109,13 +123,14 @@ function buatPdf(d, opsi, jsPDF) {
   judulBagian('A. Rekap per orang');
   var nama = function (r) { return r.nama + (opsi.uang && r.manajemen ? ' (M)' : ''); };
   if (opsi.uang) {
-    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Konsumsi', 'Jam', 'Dana (Rp)'],
-      d.rows.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.porsi, jamTeks(r.jam), angkaID(r.total)]; }),
-      ['', 'TOTAL', '', d.total.weekday, d.total.weekend, d.total.porsi, jamTeks(d.total.jam), angkaID(d.total.dana)],
-      [3, 4, 5, 6, 7]);
+    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Konsumsi', 'Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
+      d.rows.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.porsi, jamTeks(r.jam), angkaID(r.danaLembur), nominalTeks(r.adjustment), angkaID(r.total)]; }),
+      ['', 'TOTAL', '', d.total.weekday, d.total.weekend, d.total.porsi, jamTeks(d.total.jam), angkaID(d.total.danaLembur), nominalTeks(d.total.adjustment), angkaID(d.total.dana)],
+      [3, 4, 5, 6, 7, 8, 9], 8.5);
   } else {
+    var orangHadir = d.rows.filter(function (r) { return r.weekday + r.weekend > 0; });
     tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Total', 'Konsumsi'],
-      d.rows.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
+      orangHadir.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
       ['', 'TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi],
       [3, 4, 5, 6]);
   }
@@ -130,6 +145,14 @@ function buatPdf(d, opsi, jsPDF) {
     tabel(['Tanggal', 'Hari', 'Nama', 'Departemen', 'Jenis', 'Konsumsi', 'Alasan'],
       d.detail.map(function (r) { return [r.tanggal, r.hari, r.nama, r.departemen, r.jenis, yaTidak(r.konsumsi), r.alasan || '-']; }),
       null, []);
+  }
+
+  // C. Adjustment (hanya laporan dengan uang)
+  if (opsi.uang && adaAdj(d)) {
+    judulBagian('C. Adjustment');
+    tabel(['Tanggal', 'Nama', 'Departemen', 'Nominal (Rp)', 'Catatan'],
+      d.adj.map(function (a) { return [a.tanggal, a.nama, a.departemen, nominalTeks(a.nominal), a.catatan]; }),
+      null, [3]);
   }
 
   // Tanda tangan
@@ -196,7 +219,7 @@ function buatExcel(d, opsi, ExcelJS) {
   s1.addRow(['Periode', periodeTeks(d)]);
   s1.addRow(['Dicetak', d.dicetak + ' WIB']);
   if (opsi.uang) {
-    s1.addRow(['Tarif per 30 menit', d.set.tarif30]).getCell(2).numFmt = RP;
+    s1.addRow(['Tarif per jam', tarifRingkas(d)]);
     s1.addRow(['Mulai hitung weekday / weekend', menitTeks(d.set.mulaiWd) + ' / ' + menitTeks(d.set.mulaiWe)]);
     s1.addRow(['Batas selesai konsumsi weekday / weekend', menitTeks(d.set.makanWd) + ' / ' + menitTeks(d.set.makanWe)]);
   }
@@ -208,7 +231,11 @@ function buatExcel(d, opsi, ExcelJS) {
   s1.addRow(['Jumlah orang', jumlahOrang(d)]);
   if (opsi.uang) {
     s1.addRow(['Lembur manajemen (tanpa uang lembur)', d.total.lemburManajemen]);
-    var td = s1.addRow(['Total dana lembur', d.total.dana]);
+    if (adaAdj(d)) {
+      s1.addRow(['Dana lembur', d.total.danaLembur]).getCell(2).numFmt = RP;
+      s1.addRow(['Adjustment', d.total.adjustment]).getCell(2).numFmt = RP;
+    }
+    var td = s1.addRow([adaAdj(d) ? 'Total dana + adjustment' : 'Total dana lembur', d.total.dana]);
     td.font = { bold: true }; td.getCell(2).numFmt = RP;
   }
   s1.getColumn(2).alignment = { horizontal: 'left' };
@@ -216,13 +243,13 @@ function buatExcel(d, opsi, ExcelJS) {
   // Per Orang
   var s2 = wb.addWorksheet('Per Orang');
   if (opsi.uang) {
-    tabelSheet(s2, ['Nama', 'Departemen', 'Manajemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi', 'Total Jam', 'Dana (Rp)'],
-      d.rows.map(function (r) { return [r.nama, r.departemen, r.manajemen ? 'Ya' : '', r.weekday, r.weekend, r.weekday + r.weekend, r.porsi, r.jam, r.total]; }),
-      [{ w: 26 }, { w: 18 }, { w: 12 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }, { w: 11 }, { w: 16, fmt: RP }],
-      ['TOTAL', '', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi, d.total.jam, d.total.dana]);
+    tabelSheet(s2, ['Nama', 'Departemen', 'Manajemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi', 'Total Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
+      d.rows.map(function (r) { return [r.nama, r.departemen, r.manajemen ? 'Ya' : '', r.weekday, r.weekend, r.weekday + r.weekend, r.porsi, r.jam, r.danaLembur, r.adjustment, r.total]; }),
+      [{ w: 26 }, { w: 18 }, { w: 12 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }, { w: 11 }, { w: 16, fmt: RP }, { w: 17, fmt: RP }, { w: 16, fmt: RP }],
+      ['TOTAL', '', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi, d.total.jam, d.total.danaLembur, d.total.adjustment, d.total.dana]);
   } else {
     tabelSheet(s2, ['Nama', 'Departemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi'],
-      d.rows.map(function (r) { return [r.nama, r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
+      d.rows.filter(function (r) { return r.weekday + r.weekend > 0; }).map(function (r) { return [r.nama, r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
       [{ w: 26 }, { w: 18 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }],
       ['TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi]);
   }
@@ -241,6 +268,15 @@ function buatExcel(d, opsi, ExcelJS) {
       d.detail.map(function (r) { return [tgl(r.tanggal), r.hari, r.nama, r.departemen, r.jenis, yaTidak(r.konsumsi), r.alasan || '']; }),
       [{ w: 13, fmt: 'dd-mm-yyyy' }, { w: 10 }, { w: 26 }, { w: 18 }, { w: 10 }, { w: 11 }, { w: 45, wrap: true }],
       null);
+  }
+  // Adjustment (hanya laporan dengan uang)
+  if (opsi.uang && adaAdj(d)) {
+    var s4 = wb.addWorksheet('Adjustment');
+    var totalAdj = d.adj.reduce(function (a, x) { return a + x.nominal; }, 0);
+    tabelSheet(s4, ['Tanggal', 'Nama', 'Departemen', 'Nominal (Rp)', 'Catatan'],
+      d.adj.map(function (x) { return [tgl(x.tanggal), x.nama, x.departemen, x.nominal, x.catatan]; }),
+      [{ w: 13, fmt: 'dd-mm-yyyy' }, { w: 26 }, { w: 18 }, { w: 16, fmt: RP }, { w: 50, wrap: true }],
+      ['TOTAL', '', '', totalAdj, '']);
   }
   return wb;
 }
