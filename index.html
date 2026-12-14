@@ -6,53 +6,79 @@
   <title>Absensi Lembur</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f5f8; color: #1d2433; }
-    .card { max-width: 480px; margin: 24px auto; background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-    h1 { font-size: 21px; margin: 0 0 4px; }
-    .muted { color: #667085; font-size: 14px; margin: 0 0 18px; }
-    label.f { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 15px; }
-    input[type=text], select { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #cfd5df; border-radius: 8px; background: #fff; }
-    fieldset { border: 1px solid #e3e7ee; border-radius: 8px; margin: 16px 0 0; padding: 8px 12px 10px; }
-    legend { font-weight: 600; font-size: 15px; padding: 0 4px; }
-    .opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; cursor: pointer; }
-    .opt input { margin-top: 3px; width: 18px; height: 18px; }
-    .opt small { display: block; color: #667085; font-size: 13px; }
-    .opt.off { opacity: .5; cursor: not-allowed; }
-    #pilihWeekend { margin-left: 28px; border-left: 3px solid #e3e7ee; padding-left: 10px; }
-    #pilihSelesai { margin: 0 0 6px 28px; border-left: 3px solid #e3e7ee; padding-left: 10px; }
-    #pilihSelesai label.f { margin-top: 6px; }
-    button { width: 100%; margin-top: 18px; padding: 13px; font-size: 16px; font-weight: 600; border: 0; border-radius: 8px; background: #1f6feb; color: #fff; cursor: pointer; }
-    button:disabled { background: #9db8e8; cursor: wait; }
-    .note { background: #fff8e6; color: #7a4b00; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin: -8px 0 6px; white-space: pre-line; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f9; color: #1d2433; padding: 0 0 48px; }
+    .card { max-width: 480px; margin: 20px auto; background: #fff; border-radius: 18px; box-shadow: 0 8px 28px rgba(31,79,176,.12); overflow: hidden; }
+    .top { background: linear-gradient(135deg, #1f6feb 0%, #4f46e5 100%); color: #fff; padding: 22px 22px 20px; }
+    .top h1 { font-size: 23px; margin: 0 0 8px; font-weight: 800; letter-spacing: -.2px; }
+    .top .muted { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: 13px; font-weight: 600; }
+    form { padding: 6px 22px 24px; }
+    .note { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff7e0; border: 1px solid #f6dd9a; color: #6b4300; font-size: 14px; line-height: 1.55; white-space: pre-line; }
+    label.f, .judul { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 20px 0 8px; font-size: 15px; color: #1d2433; }
+    .no { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e7efff; color: #1f4fb0; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+    input[type=text], select { width: 100%; padding: 12px 14px; font-size: 16px; border: 1.5px solid #d5dbe6; border-radius: 12px; background: #fff; color: #1d2433; }
+    input[type=text]:focus, select:focus { outline: none; border-color: #1f6feb; box-shadow: 0 0 0 4px rgba(31,111,235,.15); }
+    fieldset { border: 0; margin: 22px 0 0; padding: 0; min-width: 0; }
+    legend.judul { margin: 0 0 8px; padding: 0; float: left; width: 100%; }
+    legend.judul + * { clear: both; }
+    .pilihan { display: grid; gap: 10px; }
+    .opt { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; font-size: 15px; font-weight: 600; cursor: pointer; border: 1.5px solid #dfe4ee; border-radius: 12px; background: #fff; transition: border-color .15s, background .15s, box-shadow .15s; }
+    .opt input { margin: 2px 0 0; width: 20px; height: 20px; flex: none; accent-color: #1f6feb; }
+    .opt small { display: block; color: #667085; font-size: 13px; font-weight: 400; margin-top: 2px; }
+    .opt.on { border-color: #1f6feb; background: #f1f6ff; box-shadow: 0 0 0 3px rgba(31,111,235,.12); }
+    .opt.ya.on { border-color: #1d7f4e; background: #eaf7f0; box-shadow: 0 0 0 3px rgba(29,127,78,.14); }
+    .opt.ya input { accent-color: #1d7f4e; }
+    .opt.tdk.on { border-color: #d97706; background: #fff6e8; box-shadow: 0 0 0 3px rgba(217,119,6,.15); }
+    .opt.tdk input { accent-color: #d97706; }
+    .opt.off { opacity: .45; cursor: not-allowed; }
+    .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: middle; }
+    .tag.ya { background: #d6f0e2; color: #15633d; }
+    .tag.tdk { background: #fde7c3; color: #8a4b00; }
+    #pilihWeekend { display: flex; gap: 10px; margin-top: 10px; }
+    #pilihWeekend .opt { flex: 1; align-items: center; }
+    #pilihSelesai { margin-top: 12px; padding: 14px; border-radius: 12px; background: #fff6e8; border: 1px dashed #e8b55f; }
+    #pilihSelesai .judul { margin: 0 0 10px; font-size: 14px; color: #6b4300; }
+    .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .chips button { margin: 0; width: auto; padding: 12px 0; font-size: 16px; font-weight: 700; border-radius: 10px; background: #fff; color: #8a4b00; border: 1.5px solid #e8c68a; cursor: pointer; }
+    .chips button.on { background: #d97706; border-color: #d97706; color: #fff; box-shadow: 0 4px 10px rgba(217,119,6,.3); }
+    #btn { width: 100%; margin-top: 24px; padding: 15px; font-size: 17px; font-weight: 700; border: 0; border-radius: 12px; background: linear-gradient(135deg, #1f6feb, #4f46e5); color: #fff; cursor: pointer; box-shadow: 0 6px 16px rgba(31,111,235,.35); }
+    #btn:disabled { background: #a9bde6; box-shadow: none; cursor: wait; }
     #msg { margin: 14px 0 0; padding: 0; font-size: 15px; }
-    #msg.ok { color: #0a7a33; background: #e7f6ec; padding: 10px 12px; border-radius: 8px; }
-    #msg.err { color: #b42318; background: #fdecea; padding: 10px 12px; border-radius: 8px; }
+    #msg.ok { color: #0a7a33; background: #e7f6ec; padding: 12px 14px; border-radius: 12px; border: 1px solid #bfe5cc; }
+    #msg.err { color: #b42318; background: #fdecea; padding: 12px 14px; border-radius: 12px; border: 1px solid #f5c2bd; }
+    @media (max-width: 520px) { .card { margin: 0 auto; border-radius: 0 0 18px 18px; } }
   </style>
 </head>
 <body>
   <main class="card">
-    <h1>Absensi Lembur</h1>
-    <p class="muted" id="hariIni">Memuat...</p>
-    <p class="note" id="jamInfo" hidden></p>
+    <header class="top">
+      <h1>Absensi Lembur</h1>
+      <p class="muted" id="hariIni">Memuat...</p>
+    </header>
 
     <form id="f" autocomplete="off" novalidate>
-      <label class="f" for="nama">Nama</label>
+      <p class="note" id="jamInfo" hidden></p>
+
+      <label class="f" for="nama"><span class="no">1</span>Nama</label>
       <input type="text" id="nama" list="daftarNama" placeholder="Ketik lalu pilih nama">
       <datalist id="daftarNama"></datalist>
 
-      <label class="f" for="dept">Departemen</label>
+      <label class="f" for="dept"><span class="no">2</span>Departemen</label>
       <select id="dept"><option value="">— Pilih departemen —</option></select>
 
       <fieldset>
-        <legend>Jenis lembur</legend>
-        <label class="opt" id="optWeekday">
-          <input type="radio" name="jenis" value="WEEKDAY">
-          <span>Weekday — hari ini <b id="tglWeekday"></b><small id="infoWeekday"></small></span>
-        </label>
-        <label class="opt" id="optWeekend">
-          <input type="radio" name="jenis" value="WEEKEND">
-          <span>Weekend<small id="infoWeekend"></small></span>
-        </label>
+        <legend class="judul"><span class="no">3</span>Jenis lembur</legend>
+        <div class="pilihan">
+          <label class="opt" id="optWeekday">
+            <input type="radio" name="jenis" value="WEEKDAY">
+            <span>Weekday — hari ini <b id="tglWeekday"></b><small id="infoWeekday"></small></span>
+          </label>
+          <label class="opt" id="optWeekend">
+            <input type="radio" name="jenis" value="WEEKEND">
+            <span>Weekend<small id="infoWeekend"></small></span>
+          </label>
+        </div>
         <div id="pilihWeekend" hidden>
           <label class="opt"><input type="checkbox" id="sabtu"> <span>Sabtu <b id="tglSabtu"></b></span></label>
           <label class="opt"><input type="checkbox" id="minggu"> <span>Minggu <b id="tglMinggu"></b></span></label>
@@ -60,18 +86,21 @@
       </fieldset>
 
       <fieldset id="fsKonsumsi" hidden>
-        <legend>Lembur sampai jam berapa?</legend>
-        <label class="opt">
-          <input type="radio" name="konsumsi" value="YA">
-          <span id="lblYa"></span>
-        </label>
-        <label class="opt">
-          <input type="radio" name="konsumsi" value="TIDAK">
-          <span id="lblTidak"></span>
-        </label>
+        <legend class="judul"><span class="no">4</span>Lembur sampai jam berapa?</legend>
+        <div class="pilihan">
+          <label class="opt ya">
+            <input type="radio" name="konsumsi" value="YA">
+            <span id="lblYa"></span>
+          </label>
+          <label class="opt tdk">
+            <input type="radio" name="konsumsi" value="TIDAK">
+            <span id="lblTidak"></span>
+          </label>
+        </div>
         <div id="pilihSelesai" hidden>
-          <label class="f" for="selesai">Jam selesai lembur</label>
-          <select id="selesai"><option value="">— Pilih jam selesai —</option></select>
+          <div class="judul" id="judulSelesai">Pilih jam selesai lembur</div>
+          <div class="chips" id="chipSelesai"></div>
+          <select id="selesai" hidden><option value="">— Pilih jam selesai —</option></select>
         </div>
       </fieldset>
 
@@ -93,25 +122,47 @@
   function jenisDipilih() { var r = document.querySelector('input[name=jenis]:checked'); return r ? r.value : ''; }
   function konsumsiDipilih() { var r = document.querySelector('input[name=konsumsi]:checked'); return r ? r.value : ''; }
 
+  // Tandai kartu pilihan yang aktif (tanpa bergantung pada :has()).
+  function syncOpts() {
+    document.querySelectorAll('label.opt').forEach(function (l) {
+      var i = l.querySelector('input');
+      l.classList.toggle('on', !!(i && i.checked));
+    });
+  }
+  function syncChips() {
+    var v = $('selesai').value;
+    document.querySelectorAll('#chipSelesai button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+  }
+
   // Pilihan konsumsi & jam selesai mengikuti jenis (weekday/weekend) yang dipilih.
   var jenisSelesai = '';
   function renderKonsumsi() {
     var j = jenisDipilih();
     var info = j === 'WEEKDAY' ? LEMBUR.weekday : (j === 'WEEKEND' ? LEMBUR.weekend : null);
     $('fsKonsumsi').hidden = !info;
-    if (!info) { jenisSelesai = ''; return; }
+    if (!info) { jenisSelesai = ''; syncOpts(); return; }
     $('lblYa').innerHTML = '';
     $('lblYa').appendChild(document.createTextNode('Sampai jam ' + info.makan + ' atau lebih'));
-    var sy = document.createElement('small'); sy.textContent = 'Dapat konsumsi'; $('lblYa').appendChild(sy);
+    var ty = document.createElement('span'); ty.className = 'tag ya'; ty.textContent = 'Dapat konsumsi'; $('lblYa').appendChild(ty);
+    var sy = document.createElement('small'); sy.textContent = 'Lembur penuh sampai batas jam konsumsi.'; $('lblYa').appendChild(sy);
     $('lblTidak').innerHTML = '';
     $('lblTidak').appendChild(document.createTextNode('Kurang dari jam ' + info.makan));
+    var tt = document.createElement('span'); tt.className = 'tag tdk'; tt.textContent = 'Tanpa konsumsi'; $('lblTidak').appendChild(tt);
     var st = document.createElement('small'); st.textContent = 'Tanpa konsumsi. Wajib isi jam selesai.'; $('lblTidak').appendChild(st);
     if (jenisSelesai !== j) { // isi ulang pilihan jam hanya saat jenis berganti
       var sel = $('selesai'); sel.innerHTML = '<option value="">— Pilih jam selesai —</option>';
-      info.pilihan.forEach(function (x) { var o = document.createElement('option'); o.value = x; o.textContent = x; sel.appendChild(o); });
+      var chips = $('chipSelesai'); chips.innerHTML = '';
+      info.pilihan.forEach(function (x) {
+        var o = document.createElement('option'); o.value = x; o.textContent = x; sel.appendChild(o);
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('data-v', x);
+        b.addEventListener('click', function () { sel.value = x; syncChips(); });
+        chips.appendChild(b);
+      });
       jenisSelesai = j;
     }
     $('pilihSelesai').hidden = konsumsiDipilih() !== 'TIDAK';
+    syncChips();
+    syncOpts();
   }
 
   function isiAwal(d) {
@@ -167,6 +218,7 @@
   });
   document.querySelectorAll('input[name=jenis]').forEach(function (r) { r.addEventListener('change', render); });
   document.querySelectorAll('input[name=konsumsi]').forEach(function (r) { r.addEventListener('change', renderKonsumsi); });
+  document.querySelectorAll('#pilihWeekend input').forEach(function (c) { c.addEventListener('change', syncOpts); });
 
   $('f').addEventListener('submit', function (ev) {
     ev.preventDefault();
