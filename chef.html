@@ -27,7 +27,7 @@
   <main class="card">
     <div class="tabs">
       <button type="button" id="tabHari" class="on">Hari ini</button>
-      <button type="button" id="tabWeekend">Weekend</button>
+      <button type="button" id="tabWeekend">Libur</button>
     </div>
 
     <section id="panelHari">
@@ -39,12 +39,9 @@
     </section>
 
     <section id="panelWeekend" hidden>
-      <h1>Porsi lembur weekend</h1>
+      <h1>Porsi lembur hari libur</h1>
       <p class="cat">Hanya yang dapat konsumsi.</p>
-      <div class="we">
-        <div><p class="tgl" id="tglSabtu"></p><div class="angka" id="angkaSabtu">–</div><p class="satuan">porsi</p></div>
-        <div><p class="tgl" id="tglMinggu"></p><div class="angka" id="angkaMinggu">–</div><p class="satuan">porsi</p></div>
-      </div>
+      <div class="we" id="gridLibur"></div>
     </section>
 
     <p class="upd" id="upd"></p>
@@ -59,10 +56,15 @@
   function render(d) {
     $('tgl').textContent = d.hari + ', ' + d.tanggal;
     $('angka').textContent = d.jumlah;
-    $('tglSabtu').textContent = 'Sabtu, ' + d.sabtu.tanggal;
-    $('angkaSabtu').textContent = d.sabtu.jumlah;
-    $('tglMinggu').textContent = 'Minggu, ' + d.minggu.tanggal;
-    $('angkaMinggu').textContent = d.minggu.jumlah;
+    var box = $('gridLibur');
+    box.textContent = '';
+    (d.libur || [d.sabtu && Object.assign({ hari: 'Sabtu' }, d.sabtu), d.minggu && Object.assign({ hari: 'Minggu' }, d.minggu)].filter(Boolean)).forEach(function (x) {
+      var div = document.createElement('div');
+      [['p', 'tgl', x.hari + ', ' + x.tanggal + (x.ket ? ' · ' + x.ket : '')], ['div', 'angka', x.jumlah], ['p', 'satuan', 'porsi']].forEach(function (e) {
+        var n = document.createElement(e[0]); n.className = e[1]; n.textContent = e[2]; div.appendChild(n);
+      });
+      box.appendChild(div);
+    });
     $('upd').textContent = 'Diperbarui ' + d.diperbarui + ' WIB · otomatis tiap 60 detik';
   }
 

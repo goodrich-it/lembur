@@ -24,7 +24,7 @@ function namaFileExport(d, opsi, ext) {
 /** Mode laporan: uang (lengkap dengan rupiah), jam (jam lembur tanpa rupiah, jam di-highlight), atau kehadiran saja. */
 function judulLaporan(opsi) { return opsi.uang ? 'Laporan Lembur' : (opsi.jam ? 'Laporan Jam Lembur' : 'Laporan Kehadiran Lembur'); }
 function catatanJam(d) {
-  return 'Jam dihitung per 30 menit (sisa kurang dari 30 menit tidak dihitung) mulai weekday ' + menitTeks(d.set.mulaiWd) + ' dan weekend ' +
+  return 'Jam dihitung per 30 menit (sisa kurang dari 30 menit tidak dihitung) mulai weekday ' + menitTeks(d.set.mulaiWd) + ' dan weekend/libur ' +
     menitTeks(d.set.mulaiWe) + ' sampai jam selesai. (cek) = jam selesai belum diisi.';
 }
 function menitTeks(m) { var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? '0' : '') + h + ':' + (n < 10 ? '0' : '') + n; }
@@ -48,8 +48,8 @@ function tarifRingkas(d) {
 }
 function catatanTarif(d) {
   return 'Tarif per jam ' + tarifRingkas(d) + ', dihitung per 30 menit (sisa kurang dari 30 menit tidak dihitung), dihitung mulai weekday ' +
-    menitTeks(d.set.mulaiWd) + ' dan weekend ' + menitTeks(d.set.mulaiWe) + '. Yang dapat konsumsi dihitung sampai ' +
-    menitTeks(d.set.makanWd) + ' (weekday) / ' + menitTeks(d.set.makanWe) + ' (weekend) kecuali jam selesai diisi. ' +
+    menitTeks(d.set.mulaiWd) + ' dan weekend/libur ' + menitTeks(d.set.mulaiWe) + '. Yang dapat konsumsi dihitung sampai ' +
+    menitTeks(d.set.makanWd) + ' (weekday) / ' + menitTeks(d.set.makanWe) + ' (weekend/libur) kecuali jam selesai diisi. ' +
     'Tanda (M) = manajemen: dapat makan, tanpa uang lembur. (cek) = jam selesai belum diisi.';
 }
 
@@ -92,8 +92,8 @@ function buatPdf(d, opsi, jsPDF) {
   var kartu = opsi.uang
     ? [['Total lembur', String(lemburTotal(d))], ['Porsi konsumsi', String(d.total.porsi)], ['Total jam', jamTeks(d.total.jam)], [adaAdj(d) ? 'Total dana + adjustment' : 'Total dana lembur', 'Rp ' + angkaID(d.total.dana)]]
     : (opsi.jam
-      ? [['Total lembur', String(lemburTotal(d))], ['Weekday / Weekend', d.total.weekday + ' / ' + d.total.weekend], ['Porsi konsumsi', String(d.total.porsi)], ['Total jam lembur', jamTeks(d.total.jam), true]]
-      : [['Total lembur', String(lemburTotal(d))], ['Weekday / Weekend', d.total.weekday + ' / ' + d.total.weekend], ['Porsi konsumsi', String(d.total.porsi)], ['Jumlah orang', String(jumlahOrang(d))]]);
+      ? [['Total lembur', String(lemburTotal(d))], ['Weekday / Libur', d.total.weekday + ' / ' + d.total.weekend], ['Porsi konsumsi', String(d.total.porsi)], ['Total jam lembur', jamTeks(d.total.jam), true]]
+      : [['Total lembur', String(lemburTotal(d))], ['Weekday / Libur', d.total.weekday + ' / ' + d.total.weekend], ['Porsi konsumsi', String(d.total.porsi)], ['Jumlah orang', String(jumlahOrang(d))]]);
   var gap = 8, bw = (W - 2 * M - gap * (kartu.length - 1)) / kartu.length, bh = 46;
   doc.setDrawColor.apply(doc, GARIS); doc.setLineWidth(1);
   kartu.forEach(function (k, i) {
@@ -143,19 +143,19 @@ function buatPdf(d, opsi, jsPDF) {
   judulBagian('A. Rekap per orang');
   var nama = function (r) { return r.nama + (opsi.uang && r.manajemen ? ' (M)' : ''); };
   if (opsi.uang) {
-    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Konsumsi', 'Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
+    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Libur', 'Konsumsi', 'Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
       d.rows.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.porsi, jamTeks(r.jam), angkaID(r.danaLembur), nominalTeks(r.adjustment), angkaID(r.total)]; }),
       ['', 'TOTAL', '', d.total.weekday, d.total.weekend, d.total.porsi, jamTeks(d.total.jam), angkaID(d.total.danaLembur), nominalTeks(d.total.adjustment), angkaID(d.total.dana)],
       [3, 4, 5, 6, 7, 8, 9], 8.5);
   } else if (opsi.jam) {
     var orangJam = d.rows.filter(function (r) { return r.weekday + r.weekend > 0; });
-    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Total', 'Konsumsi', 'Jam'],
+    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Libur', 'Total', 'Konsumsi', 'Jam'],
       orangJam.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi, jamTeks(r.jam)]; }),
       ['', 'TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi, jamTeks(d.total.jam)],
       [3, 4, 5, 6, 7], null, [7]);
   } else {
     var orangHadir = d.rows.filter(function (r) { return r.weekday + r.weekend > 0; });
-    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Weekend', 'Total', 'Konsumsi'],
+    tabel(['No', 'Nama', 'Departemen', 'Weekday', 'Libur', 'Total', 'Konsumsi'],
       orangHadir.map(function (r, i) { return [i + 1, nama(r), r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
       ['', 'TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi],
       [3, 4, 5, 6]);
@@ -252,17 +252,17 @@ function buatExcel(d, opsi, ExcelJS) {
   s1.addRow(['Dicetak', d.dicetak + ' WIB']);
   if (opsi.uang) {
     s1.addRow(['Tarif per jam', tarifRingkas(d)]);
-    s1.addRow(['Mulai hitung weekday / weekend', menitTeks(d.set.mulaiWd) + ' / ' + menitTeks(d.set.mulaiWe)]);
-    s1.addRow(['Batas selesai konsumsi weekday / weekend', menitTeks(d.set.makanWd) + ' / ' + menitTeks(d.set.makanWe)]);
+    s1.addRow(['Mulai hitung weekday / libur', menitTeks(d.set.mulaiWd) + ' / ' + menitTeks(d.set.mulaiWe)]);
+    s1.addRow(['Batas selesai konsumsi weekday / libur', menitTeks(d.set.makanWd) + ' / ' + menitTeks(d.set.makanWe)]);
   }
   if (opsi.jam && !opsi.uang) {
-    s1.addRow(['Mulai hitung weekday / weekend', menitTeks(d.set.mulaiWd) + ' / ' + menitTeks(d.set.mulaiWe)]);
+    s1.addRow(['Mulai hitung weekday / libur', menitTeks(d.set.mulaiWd) + ' / ' + menitTeks(d.set.mulaiWe)]);
     s1.addRow(['Catatan', 'Jam dihitung per 30 menit sampai jam selesai']);
   }
   s1.addRow([]);
   s1.addRow(['Total lembur', lemburTotal(d)]);
   s1.addRow(['Lembur weekday', d.total.weekday]);
-  s1.addRow(['Lembur weekend', d.total.weekend]);
+  s1.addRow(['Lembur weekend/libur', d.total.weekend]);
   s1.addRow(['Porsi konsumsi', d.total.porsi]);
   s1.addRow(['Jumlah orang', jumlahOrang(d)]);
   if (opsi.jam && !opsi.uang) {
@@ -283,17 +283,17 @@ function buatExcel(d, opsi, ExcelJS) {
   // Per Orang
   var s2 = wb.addWorksheet('Per Orang');
   if (opsi.uang) {
-    tabelSheet(s2, ['Nama', 'Departemen', 'Manajemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi', 'Total Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
+    tabelSheet(s2, ['Nama', 'Departemen', 'Manajemen', 'Weekday', 'Libur', 'Total Lembur', 'Konsumsi', 'Total Jam', 'Lembur (Rp)', 'Adjustment (Rp)', 'Total (Rp)'],
       d.rows.map(function (r) { return [r.nama, r.departemen, r.manajemen ? 'Ya' : '', r.weekday, r.weekend, r.weekday + r.weekend, r.porsi, r.jam, r.danaLembur, r.adjustment, r.total]; }),
       [{ w: 26 }, { w: 18 }, { w: 12 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }, { w: 11 }, { w: 16, fmt: RP }, { w: 17, fmt: RP }, { w: 16, fmt: RP }],
       ['TOTAL', '', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi, d.total.jam, d.total.danaLembur, d.total.adjustment, d.total.dana]);
   } else if (opsi.jam) {
-    tabelSheet(s2, ['Nama', 'Departemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi', 'Total Jam'],
+    tabelSheet(s2, ['Nama', 'Departemen', 'Weekday', 'Libur', 'Total Lembur', 'Konsumsi', 'Total Jam'],
       d.rows.filter(function (r) { return r.weekday + r.weekend > 0; }).map(function (r) { return [r.nama, r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi, r.jam]; }),
       [{ w: 26 }, { w: 18 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }, { w: 12, hl: true }],
       ['TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi, d.total.jam]);
   } else {
-    tabelSheet(s2, ['Nama', 'Departemen', 'Weekday', 'Weekend', 'Total Lembur', 'Konsumsi'],
+    tabelSheet(s2, ['Nama', 'Departemen', 'Weekday', 'Libur', 'Total Lembur', 'Konsumsi'],
       d.rows.filter(function (r) { return r.weekday + r.weekend > 0; }).map(function (r) { return [r.nama, r.departemen, r.weekday, r.weekend, r.weekday + r.weekend, r.porsi]; }),
       [{ w: 26 }, { w: 18 }, { w: 10 }, { w: 10 }, { w: 13 }, { w: 11 }],
       ['TOTAL', '', d.total.weekday, d.total.weekend, lemburTotal(d), d.total.porsi]);

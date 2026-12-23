@@ -37,8 +37,9 @@
     .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: middle; }
     .tag.ya { background: #d6f0e2; color: #15633d; }
     .tag.tdk { background: #fde7c3; color: #8a4b00; }
-    #pilihWeekend { display: flex; gap: 10px; margin-top: 10px; }
-    #pilihWeekend .opt { flex: 1; align-items: center; }
+    #pilihWeekend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    #pilihWeekend .opt { flex: 1 1 210px; align-items: center; }
+    #pilihWeekend[hidden] { display: none; }
     #pilihSelesai { padding: 14px; border-radius: 12px; background: #f7f8fb; border: 1px solid #e3e7ef; }
     #pilihSelesai .ket { margin: 0 0 12px; font-size: 13px; color: #475066; line-height: 1.5; }
     #pilihSelesai .ket b.hijau { color: #15633d; }
@@ -110,12 +111,10 @@
           </label>
           <label class="opt" id="optWeekend">
             <input type="radio" name="jenis" value="WEEKEND">
-            <span>Weekend<small id="infoWeekend"></small></span>
+            <span>Weekend / Libur<small id="infoWeekend"></small></span>
           </label>
         </div>
         <div id="pilihWeekend" hidden>
-          <label class="opt"><input type="checkbox" id="sabtu"> <span>Sabtu <b id="tglSabtu"></b></span></label>
-          <label class="opt"><input type="checkbox" id="minggu"> <span>Minggu <b id="tglMinggu"></b></span></label>
         </div>
       </fieldset>
       </div>
@@ -268,10 +267,10 @@
     if (jam.weekday || jam.weekend) {
       var lw = (d.lembur || {}).weekday, le = (d.lembur || {}).weekend;
       var baris = ['Ketentuan lembur:', lw && le
-        ? 'Pilih jam selesai lembur. Selesai jam ' + lw.makan + ' (weekday) / ' + le.makan + ' (weekend) atau lebih = dapat konsumsi.'
+        ? 'Pilih jam selesai lembur. Selesai jam ' + lw.makan + ' (weekday) / ' + le.makan + ' (weekend/libur) atau lebih = dapat konsumsi.'
         : 'Konsumsi hanya jika lembur sesuai dengan ketentuan jam ini.'];
       if (jam.weekday) baris.push('Weekday : ' + jam.weekday + '.');
-      if (jam.weekend) baris.push('Weekend : ' + jam.weekend);
+      if (jam.weekend) baris.push('Weekend/Libur : ' + jam.weekend);
       $('jamInfo').textContent = baris.join('\n');
       $('jamInfo').hidden = false;
     }
@@ -287,11 +286,8 @@
     $('hariIni').textContent = STATUS.hariIniNama + ', ' + STATUS.hariIni;
     $('tglWeekday').textContent = '(' + STATUS.weekday.tanggal + ')';
     $('infoWeekday').textContent = STATUS.weekday.info;
-    $('infoWeekend').textContent = STATUS.weekend.buka
-      ? 'Sabtu ' + STATUS.weekend.sabtu + ' / Minggu ' + STATUS.weekend.minggu + ' — ' + STATUS.weekend.info
-      : STATUS.weekend.info;
-    $('tglSabtu').textContent = STATUS.weekend.sabtu ? '(' + STATUS.weekend.sabtu + ')' : '';
-    $('tglMinggu').textContent = STATUS.weekend.minggu ? '(' + STATUS.weekend.minggu + ')' : '';
+    $('infoWeekend').textContent = STATUS.weekend.info;
+    renderTanggalLibur();
     [['WEEKDAY', 'optWeekday', STATUS.weekday.buka], ['WEEKEND', 'optWeekend', STATUS.weekend.buka]].forEach(function (x) {
       var r = radio(x[0]);
       r.disabled = !x[2];
@@ -302,6 +298,32 @@
     renderKonsumsi();
   }
 
+  // Satu centang per tanggal libur yang masih dibuka. Server versi lama hanya mengirim sabtu/minggu.
+  function daftarLibur() {
+    var w = STATUS.weekend;
+    if (w.tanggal) return w.tanggal;
+    return [['Sabtu', w.sabtu], ['Minggu', w.minggu]].filter(function (x) { return x[1]; })
+      .map(function (x) { return { hari: x[0], tanggal: x[1] }; });
+  }
+  var sidikLibur = '';
+  function renderTanggalLibur() {
+    var list = daftarLibur(), sidik = JSON.stringify(list);
+    if (sidik === sidikLibur) return;
+    sidikLibur = sidik;
+    var box = $('pilihWeekend');
+    box.textContent = '';
+    list.forEach(function (d) {
+      var label = document.createElement('label'); label.className = 'opt';
+      var c = document.createElement('input'); c.type = 'checkbox'; c.value = d.tanggal; c.dataset.hari = d.hari;
+      c.addEventListener('change', syncOpts);
+      var span = document.createElement('span');
+      var b = document.createElement('b'); b.textContent = d.hari + ' ' + d.tanggal;
+      span.appendChild(b);
+      if (d.ket) { var sm = document.createElement('small'); sm.textContent = d.ket; span.appendChild(sm); }
+      label.appendChild(c); label.appendChild(span); box.appendChild(label);
+    });
+  }
+
   $('nama').addEventListener('input', function () {
     var k = cekNama();
     if (k && k.departemen) $('dept').value = k.departemen;
@@ -309,7 +331,6 @@
   $('btnRiwayat').addEventListener('click', bukaRiwayat);
   document.querySelectorAll('input[name=jenis]').forEach(function (r) { r.addEventListener('change', render); });
   $('alasan').addEventListener('input', hitungAlasan);
-  document.querySelectorAll('#pilihWeekend input').forEach(function (c) { c.addEventListener('change', syncOpts); });
 
   $('f').addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -319,18 +340,19 @@
     if (!$('dept').value) return pesan('Pilih departemen.', 'err');
     var jenis = jenisDipilih();
     if (!jenis) return pesan('Pilih jenis lembur.', 'err');
-    var hari = [];
+    var hari = [], tanggal = [];
     if (jenis === 'WEEKEND') {
-      if ($('sabtu').checked) hari.push('SABTU');
-      if ($('minggu').checked) hari.push('MINGGU');
-      if (!hari.length) return pesan('Centang Sabtu dan/atau Minggu.', 'err');
+      document.querySelectorAll('#pilihWeekend input:checked').forEach(function (c) {
+        tanggal.push(c.value); hari.push(c.dataset.hari.toUpperCase());
+      });
+      if (!tanggal.length) return pesan('Centang minimal satu tanggal libur.', 'err');
     }
     var selesai = $('selesai').value;
     if (!selesai) return pesan('Pilih jam selesai lembur.', 'err');
     var alasan = $('alasan').value.replace(/\s+/g, ' ').trim();
     if (alasan.length < 5) return pesan('Isi alasan lembur (minimal 5 karakter).', 'err');
     $('btn').disabled = true; $('btn').textContent = 'Mengirim...'; pesan('');
-    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, selesai: selesai, alasan: alasan } })
+    return apiPost({ aksi: 'kirim', payload: { nama: k.nama, departemen: $('dept').value, jenis: jenis, hari: hari, tanggal: jenis === 'WEEKEND' ? tanggal : undefined, selesai: selesai, alasan: alasan } })
       .then(function (res) {
         pesan(res.pesan, res.ok ? 'ok' : 'err');
         if (res.ok) { $('f').reset(); hitungAlasan(); cekNama(); render(); }

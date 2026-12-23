@@ -115,7 +115,7 @@
       <p class="info" id="infoTarif"></p>
       <div class="kartu">
         <div><span>Total lembur</span><b id="kTotal">–</b></div>
-        <div><span>Weekday / Weekend</span><b id="kWdWe">–</b></div>
+        <div><span>Weekday / Weekend+Libur</span><b id="kWdWe">–</b></div>
         <div><span>Porsi konsumsi</span><b id="kPorsi">–</b></div>
         <div><span>Total jam</span><b id="kJam">–</b></div>
         <div><span>Adjustment</span><b id="kAdj">–</b></div>
@@ -164,7 +164,7 @@
         </div>
       </details>
       <div class="scroll"><table>
-        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend</th><th class="r">Total lembur</th><th class="r">Konsumsi</th><th class="r">Jam</th><th class="r">Lembur (Rp)</th><th class="r">Adjustment (Rp)</th><th class="r">Total (Rp)</th></tr></thead>
+        <thead><tr><th>#</th><th>Nama</th><th>Departemen</th><th class="r">Weekday</th><th class="r">Weekend/Libur</th><th class="r">Total lembur</th><th class="r">Konsumsi</th><th class="r">Jam</th><th class="r">Lembur (Rp)</th><th class="r">Adjustment (Rp)</th><th class="r">Total (Rp)</th></tr></thead>
         <tbody id="tbRekap"></tbody>
         <tfoot id="tfRekap"></tfoot>
       </table></div>
@@ -261,7 +261,7 @@
     var banyak = tf && tf.mode === 'PERIODE' && aktif.length > 1;
     $('infoTarif').textContent = 'Periode ' + rekap.awal + ' s/d ' + rekap.akhir + ' · ' +
       (banyak ? 'Tarif per jam sesuai tanggal berlaku (sekarang ' + rp(perJam) + ')' : 'Tarif ' + rp(perJam) + ' per jam') +
-      ' · dihitung per 30 menit mulai weekday ' + menitTeks(s.mulaiWd) + ', weekend ' + menitTeks(s.mulaiWe) +
+      ' · dihitung per 30 menit mulai weekday ' + menitTeks(s.mulaiWd) + ', weekend/libur ' + menitTeks(s.mulaiWe) +
       (t.lemburManajemen ? ' · ' + t.lemburManajemen + ' lembur oleh manajemen (dapat makan, tanpa uang lembur)' : '');
     $('kTotal').textContent = t.weekday + t.weekend;
     $('kWdWe').textContent = t.weekday + ' / ' + t.weekend;
